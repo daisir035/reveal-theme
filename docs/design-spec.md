@@ -101,7 +101,7 @@
 | # | 版式 | class | 用途 | 页码 |
 | --- | --- | --- | --- | --- |
 | 1 | 封面 | `l-cover` | 标题页、结尾页 | 隐藏 |
-| 2 | 章节页 | `l-section` | 章节号 + 章节名（`data-num="01"`） | 隐藏 |
+| 2 | 章节页 | `l-section` | 章节号 + 章节名（`data-num="01"`）+ 右半屏图片或视频 | 隐藏 |
 | 3 | 标题 + 要点 | `l-content` | 一个结论 + 最多 5 条要点 | 显示 |
 | 4 | 双栏对比 | `l-two-col` | 两组文字并列对比（两个 `.col`） | 显示 |
 | 5 | 半屏贴边图文 | `l-split-image` | 照片、氛围图 + 文字 | 只在文字半边 |
@@ -113,16 +113,59 @@
 | 11 | 卡片/步骤 | `l-cards` | 2–4 个并列块或编号步骤 | 显示 |
 | 12 | 金句/大数字 | `l-statement` | 一句话或一个数字 | 隐藏 |
 
+**主线页与细节页**：讲师按受众决定讲不讲的页是细节页，其余是主线页。细节页同样必须使用上面的 12 种版式之一。有两种组织方式，一份 deck 只用一种：
+
+- **分章**（课程类 deck，推荐）：每章一个垂直堆叠，第一页是章节页（`l-section`），下面依次排主线页和细节页，细节页加 `class="is-detail"`；建议每章最后放一张 `l-statement` 一句话总结。水平方向只剩封面、开场、各章和结尾，按 → 直接跳到下一章；讲课时用空格或 PageDown 顺序往下走。页码按章编号，显示为“02 · 3 / 8”（章节页不计），细节页前面加一个浅蓝“细节”角标；不属于任何章的页不显示页码。
+
+  ```html
+  <section>                                          <!-- 一章 -->
+    <section class="l-section" data-num="02">…</section>
+    <section class="l-content">…</section>           <!-- 主线页：02 · 1 / 8 -->
+    <section class="l-figure is-detail">…</section>  <!-- 细节页：[细节] 02 · 2 / 8 -->
+  </section>
+  ```
+
+- **不分章**（短分享）：水平方向是主线页，每个垂直堆叠的第一页也是主线页，下面的页是细节页。页码只数主线页，显示为“07 / 16”，细节页不显示页码。
+
+  ```html
+  <section>                                  <!-- 垂直堆叠 -->
+    <section class="l-content">…</section>   <!-- 主线页：显示“07 / 16” -->
+    <section class="l-figure">…</section>    <!-- 细节页：不显示页码 -->
+  </section>
+  ```
+
+`statusbar.js` 自动判断用哪种：只要有一个垂直堆叠以 `l-section` 开头，就按分章编号。
+
 **装饰底图**只用在封面、章节页和结尾页：封面右侧一条浅蓝色块，章节页右下角一个超大浅灰章节号。内容页保持干净。
+
+**章节页必须带一张图片或一段视频**，用 `class="media"` 贴在右半屏（960 × 1080，`object-fit: cover`），这时右下角的大章节号自动隐藏。章节名只占左边 5 栏。图源写在左下角的 `<p class="credit">` 里（32px，次要文字色）。视频照常加 `data-autoplay muted loop playsinline` 和 `data-preview-video`，点一下全屏播放。
+
+```html
+<section class="l-section" data-num="02">
+  <video class="media" data-preview-video src="assets/a.mp4" poster="assets/a.jpg" data-autoplay muted loop playsinline></video>
+  <div class="num">02</div>
+  <h2>运动学</h2>
+  <p class="credit">视频源自 Spectrum 3847 build blog</p>
+</section>
+```
 
 ## 6. 图片
 
 - 照片、氛围图：用 5 或 6，图片铺到画布边缘，不加边框和圆角。
 - 截图、界面图：用 7，放在网格内，加 1px 描边和 8px 圆角，下方 32px 图注。
+- 两张图对照（如同一场地的两种视角）：用 7，加 `figure.pair`，两图各占一半，图注跨两栏。
 - 图表：用 7，加 `figure.chart`，不加框。
 - 半屏贴边：图片占画布一半（960px），默认在右；连续两页时左右交替（加 `media-left`）。
-- 图片上不压文字；只有 6 全屏图例外，文字放左下角，下面垫渐变遮罩。
+- 图片上不压文字；只有 6 全屏图例外，文字放左下角，下面垫渐变遮罩：
+  - 遮罩从底边往上压暗（底部约 90% 不透明的深蓝 #091628，到画面高度约 65% 处淡出），再叠一层从左往右的轻压暗，保证浅色画面（地面、白墙）上的白字也够对比；文字另加柔和深色投影。
+  - 文字最多占 10 栏；标题一行，说明最多两行，图源单独占一行（用 `<br>` 断开），不要让单词孤零零掉到下一行。
+  - 换素材后在投影仪或截图上确认一遍标题能看清；画面特别亮时宁可换一帧海报图，也不要改小字号。
 - 视频完全按图片规则放。
+- 视频都加 `data-preview-video`，点一下用 reveal.js 自带灯箱全屏播放（带控制条、自动播放，Esc 关闭）。页内视频加在 `<video>` 上，值留空即取它的 `src`；6 全屏视频页的视频是 `data-background-video`，点不到，就把 `data-preview-video="视频地址"` 加在 `<section>` 上，整页可点。
+  ```html
+  <video class="media" data-preview-video src="a.mp4" poster="a.jpg" data-autoplay muted loop playsinline></video>
+  <section class="l-full-image" data-preview-video="a.mp4" data-background-video="a.mp4" data-background-video-loop data-background-video-muted>…</section>
+  ```
 
 ## 7. 代码块
 
@@ -144,12 +187,13 @@
 
 ## 8. 组件
 
-- **卡片**：1px #E3E6E9 描边，8px 圆角，32px 内边距，无阴影；一行 2–4 张（`style="--n:3"`）。卡片内文字不超过 3 行。
+- **卡片**：1px #E3E6E9 描边，8px 圆角，32px 内边距，无阴影；一行 2–4 张（`style="--n:3"`）。小标题和正文都用正文色 #333333（灰色在投影上太淡）。卡片内文字不超过 3 行。
 - **步骤**：`.cards.steps`，每张卡片自动编号 01 / 02 / 03，序号用主题蓝。
 - **强调**：给一张卡片加 `.is-key`，描边换成 2px 主题蓝。
 - **提示块**：`.note`（信息）、`.note.success`、`.note.warn`、`.note.error`。
 - **互动区**：`.window` 浏览器窗口框，里面放 `<iframe>` 和一张 `.fallback` 截图；导出 PDF 时自动显示截图。
-- **页码**：`statusbar.js` 在每页右上角插入“07 / 15”；封面、章节页、全屏图、金句页不显示。底边一条 2px 进度线。
+- **逐步出现**：fragment 只用在 `.cards.steps` 里，让步骤卡片逐张出现，统一用 `fade-in`（给每张卡片加 `class="fragment fade-in"`）；其他页面整页一次显示。
+- **页码**：`statusbar.js` 在右上角插入页码，规则见第 5 节“主线页与细节页”（分章：“02 · 3 / 8”加细节角标；不分章：“07 / 15”）；封面、章节页、全屏图、金句页不显示。底边一条 2px 进度线。
 
 ## 9. 使用方法
 
@@ -174,5 +218,5 @@ Reveal.initialize({
 
 ## 10. 待定
 
-- 动效：目前转场统一用快速淡入，fragment 规则还没定。
+- 动效：转场统一用快速淡入；fragment 目前只用于步骤卡片（见第 8 节），其他场景的规则还没定。
 - 后续几套主题的字体与装饰。
