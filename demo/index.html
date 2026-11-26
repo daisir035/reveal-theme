@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>用缓存把接口延迟降下来 · Onshape 主题演示</title>
+<link rel="stylesheet" href="../reveal/reset.css">
+<link rel="stylesheet" href="../reveal/reveal.css">
+<link rel="stylesheet" href="../theme/onshape.css">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+
+<!-- 1 封面 -->
+<section class="l-cover">
+  <h1>用缓存把接口<br>延迟降下来</h1>
+  <p>订单服务 Redis 改造复盘</p>
+</section>
+
+<!-- 2 章节页 -->
+<section class="l-section" data-num="01">
+  <div class="num">01</div>
+  <h2>现状</h2>
+</section>
+
+<!-- 3 标题 + 要点 -->
+<section class="l-content">
+  <h2>P95 延迟 820 ms，七成耗在数据库</h2>
+  <ul>
+    <li>订单详情接口每天 3.6 亿次调用</li>
+    <li>每次请求平均查询 4 张表，没有任何缓存</li>
+    <li>大促高峰时数据库 CPU 长时间在 90% 以上</li>
+    <li>目标：P95 降到 <code>100 ms</code> 以内</li>
+  </ul>
+</section>
+
+<!-- 4 双栏对比 -->
+<section class="l-two-col">
+  <h2>读多写少，正适合加缓存</h2>
+  <div class="col">
+    <h3>读请求 97%</h3>
+    <ul><li>同一订单会被反复查看</li><li>能容忍 1 秒以内的旧数据</li></ul>
+  </div>
+  <div class="col">
+    <h3>写请求 3%</h3>
+    <ul><li>集中在下单和发货两个时刻</li><li>写完必须立刻能读到</li></ul>
+  </div>
+</section>
+
+<!-- 5 半屏贴边图文 -->
+<section class="l-split-image">
+  <img class="media" src="assets/night-city-half.jpg" alt="">
+  <h2>晚高峰流量是平时的 6 倍</h2>
+  <p>20:00–22:00 集中了全天 40% 的订单查询，数据库在这两小时里最先撑不住。</p>
+</section>
+
+<!-- 2 章节页 -->
+<section class="l-section" data-num="02">
+  <div class="num">02</div>
+  <h2>方案</h2>
+</section>
+
+<!-- 8 代码页 -->
+<section class="l-code">
+  <h2>旁路缓存：先读缓存，没有再查库</h2>
+  <div class="vscode">
+    <div class="tabs"><span class="tab active"><span class="lang">TS</span>order-service.ts</span><span class="tab">redis.ts</span></div>
+    <pre><code class="language-typescript" data-trim data-line-numbers="2-4|6-7|8">
+export async function getOrder(id: string): Promise&lt;Order&gt; {
+  const key = `order:${id}`;
+  const cached = await redis.get(key);
+  if (cached) return JSON.parse(cached);
+
+  const order = await db.orders.findById(id);
+  await redis.set(key, JSON.stringify(order), "EX", 300);
+  return order;
+}
+    </code></pre>
+  </div>
+</section>
+
+<!-- 9 说明 + 代码 -->
+<section class="l-code-split">
+  <div class="text">
+    <h2>写操作：先写库，再删缓存</h2>
+    <p>删除比更新更安全：下一次读请求会自动回填最新数据。</p>
+    <div class="note warn">并发读写可能把旧数据写回缓存，所以 0.5 秒后再删一次。</div>
+  </div>
+  <div class="vscode">
+    <div class="tabs"><span class="tab active"><span class="lang py">PY</span>invalidate.py</span></div>
+    <pre><code class="language-python" data-trim data-line-numbers>
+def invalidate(order_id: str) -> None:
+    # 先写库，再删缓存
+    db.orders.update(order_id)
+    redis.delete(f"order:{order_id}")
+
+    # 延迟双删：挡住并发读写回脏数据
+    time.sleep(0.5)
+    redis.delete(f"order:{order_id}")
+    </code></pre>
+  </div>
+</section>
+
+<!-- 8 代码页 · 终端 -->
+<section class="l-code">
+  <h2>压测：同样的并发，P95 从 820 ms 到 96 ms</h2>
+  <div class="vscode terminal">
+    <div class="tabs"><span class="tab active"><span class="lang sh">❯</span>bash</span></div>
+    <pre><code class="nohighlight" data-noescape><span class="prompt">$</span> <span class="cmd">wrk -t8 -c200 -d30s http://api.local/orders/42</span>
+<span class="out">Running 30s test @ http://api.local/orders/42</span>
+<span class="out">  Latency   p50  12.31ms   p95  </span><span class="ok">96.04ms</span>
+<span class="out">  Requests/sec:  4213.55</span>
+<span class="prompt">$</span> <span class="cmd">redis-cli info stats | grep keyspace</span>
+<span class="out">keyspace_hits:3921004</span>
+<span class="out">keyspace_misses:276519</span></code></pre>
+  </div>
+</section>
+
+<!-- 7 内嵌截图 -->
+<section class="l-figure">
+  <h2>上线当天，延迟曲线在 14:00 断崖下降</h2>
+  <figure>
+    <img src="assets/dashboard.png" alt="订单服务延迟看板">
+    <figcaption>订单服务看板，过去 24 小时</figcaption>
+  </figure>
+</section>
+
+<!-- 10 说明 + 互动 -->
+<section class="l-live">
+  <div class="text">
+    <h2>命中率要到多少才够？</h2>
+    <p>拖动滑块，看命中率怎样影响平均延迟和数据库压力。</p>
+    <p>命中率到 89% 以上，平均延迟才能压到 100 ms 以内。</p>
+  </div>
+  <div class="window">
+    <div class="bar"><i></i><i></i><i></i><span>localhost:5173/cache-sim</span></div>
+    <iframe src="assets/live-cache.html" title="缓存命中率模拟"></iframe>
+    <img class="fallback" src="assets/live-cache-fallback.png" alt="">
+  </div>
+</section>
+
+<!-- 11 卡片 / 步骤 -->
+<section class="l-cards">
+  <h2>分三步上线，每步都能回滚</h2>
+  <div class="cards steps" style="--n:3">
+    <div class="card"><h3>灰度 5%</h3>只开放给内部账号，观察命中率和错误率。</div>
+    <div class="card is-key"><h3>放量 50%</h3>开启延迟双删，对比新旧两组延迟。</div>
+    <div class="card"><h3>全量</h3>保留开关一周，确认无脏数据后再删掉旧逻辑。</div>
+  </div>
+</section>
+
+<!-- 12 大数字 -->
+<section class="l-statement">
+  <p class="big">820 → <em>96</em> ms</p>
+  <p>P95 延迟下降 88%，数据库 QPS 下降 71%</p>
+</section>
+
+<!-- 6 全屏图 -->
+<section class="l-full-image" data-background-image="assets/night-city.jpg" data-background-size="cover">
+  <h2>缓存不是银弹</h2>
+  <p>它换来的是速度，代价是一致性和更多的运维工作。</p>
+</section>
+
+<!-- 结尾：沿用封面 -->
+<section class="l-cover">
+  <h1>谢谢</h1>
+  <p>问题与讨论</p>
+</section>
+
+</div></div>
+
+<script src="../reveal/reveal.js"></script>
+<script src="../reveal/plugin/highlight.js"></script>
+<script src="../reveal/plugin/notes.js"></script>
+<script src="../theme/statusbar.js"></script>
+<script>
+Reveal.initialize({
+  width: 1920, height: 1080, margin: 0, center: false,
+  hash: true, controls: false, progress: true,
+  transition: 'fade', transitionSpeed: 'fast',
+  plugins: [ RevealHighlight, RevealNotes, OnshapeTheme ]
+});
+</script>
+</body>
+</html>

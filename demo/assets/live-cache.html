@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../theme/fonts/fonts.css">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:Inter,"Noto Sans SC",sans-serif;color:#333;background:#fff;padding:48px 56px;font-size:28px}
+label{display:block;color:#5C6670;font-size:26px;margin-bottom:16px}
+label b{color:#1B5FAA;font-family:"Azeret Mono",monospace;font-weight:400}
+input[type=range]{width:100%;accent-color:#1B5FAA;height:40px}
+.rows{margin-top:48px;display:grid;gap:28px}
+.row span{display:flex;justify-content:space-between;font-size:26px;margin-bottom:10px}
+.row span b{font-family:"Azeret Mono",monospace;font-weight:400}
+.track{height:36px;background:#F4F6F8;border-radius:6px;overflow:hidden}
+.fill{height:100%;background:#1B5FAA;transition:width .25s}
+.fill.db{background:#949BA0}
+.verdict{margin-top:48px;padding:20px 28px;border-radius:8px;font-size:26px;border:1px solid #A2DB7D;background:#DDF6CC;color:#028502}
+.verdict.bad{border-color:#DD979B;background:#F9EBEC;color:#BD3039}
+</style></head><body>
+<label>缓存命中率 <b id="hv">90%</b></label>
+<input id="hit" type="range" min="0" max="100" value="90" step="1">
+<div class="rows">
+  <div class="row"><span>平均延迟 <b id="lat"></b></span><div class="track"><div class="fill" id="latbar"></div></div></div>
+  <div class="row"><span>打到数据库的请求 <b id="dbq"></b></span><div class="track"><div class="fill db" id="dbbar"></div></div></div>
+</div>
+<div class="verdict" id="vd"></div>
+<script>
+const CACHE=4, DB=820, QPS=4200;
+const $=id=>document.getElementById(id);
+function upd(){
+  const h=+$('hit').value/100;
+  const lat=Math.round(h*CACHE+(1-h)*DB), q=Math.round((1-h)*QPS);
+  $('hv').textContent=Math.round(h*100)+'%';
+  $('lat').textContent=lat+' ms'; $('latbar').style.width=(lat/DB*100)+'%';
+  $('dbq').textContent=q.toLocaleString()+' QPS'; $('dbbar').style.width=((1-h)*100)+'%';
+  const ok=lat<=100; $('vd').className='verdict'+(ok?'':' bad');
+  $('vd').textContent=ok?'达标：平均延迟不超过 100 ms':'未达标：命中率至少要到 89%';
+}
+$('hit').addEventListener('input',upd); upd();
+</script></body></html>
