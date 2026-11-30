@@ -252,11 +252,20 @@
   transform-origin: top left;
   pointer-events: none;
 }
+.reveal section.l-cover:has(> video.cover-animation) { overflow: hidden; }
 .reveal video.cover-animation {
-  inset: 0 0 0 auto;
+  inset: 50% 0 auto auto;
   width: 64%;
-  height: 100%;
+  height: var(--cover-video-height, 100%);
+  transform: translateY(-50%);
   object-fit: cover;
+}
+.reveal section.l-cover > .credit {
+  position: absolute;
+  grid-area: auto;
+  left: var(--margin-x);
+  bottom: var(--s5);
+  font-size: var(--fs-caption);
 }
 .reveal section.l-cover:has(> .cover-animation) h1 {
   position: relative;
