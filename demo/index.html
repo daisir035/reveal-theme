@@ -14,7 +14,6 @@
 <!-- 1 封面 -->
 <section class="l-cover">
   <h1>用缓存把接口<br>延迟降下来</h1>
-  <p>订单服务 Redis 改造复盘</p>
 </section>
 
 <!-- 2 章节页 -->
@@ -120,8 +119,7 @@ def invalidate(order_id: str) -> None:
 <section class="l-figure">
   <h2>上线当天，延迟曲线在 14:00 断崖下降</h2>
   <figure>
-    <img src="assets/dashboard.png" alt="订单服务延迟看板">
-    <figcaption>订单服务看板，过去 24 小时</figcaption>
+    <img src="assets/dashboard.png" alt="订单服务过去 24 小时的延迟看板">
   </figure>
 </section>
 
@@ -129,11 +127,9 @@ def invalidate(order_id: str) -> None:
 <section class="l-live">
   <div class="text">
     <h2>命中率要到多少才够？</h2>
-    <p>拖动滑块，看命中率怎样影响平均延迟和数据库压力。</p>
     <p>命中率到 89% 以上，平均延迟才能压到 100 ms 以内。</p>
   </div>
   <div class="window">
-    <div class="bar"><i></i><i></i><i></i><span>localhost:5173/cache-sim</span></div>
     <iframe src="assets/live-cache.html" title="缓存命中率模拟"></iframe>
     <img class="fallback" src="assets/live-cache-fallback.png" alt="">
   </div>
@@ -164,7 +160,6 @@ def invalidate(order_id: str) -> None:
 <!-- 结尾：沿用封面 -->
 <section class="l-cover">
   <h1>谢谢</h1>
-  <p>问题与讨论</p>
 </section>
 
 </div></div>
