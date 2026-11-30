@@ -252,10 +252,13 @@
   transform-origin: top left;
   pointer-events: none;
 }
-.reveal section.l-cover:has(> video.cover-animation) { overflow: hidden; }
+.reveal section.l-cover:has(> video.cover-animation) {
+  --cover-video-width: 64%;
+  overflow: hidden;
+}
 .reveal video.cover-animation {
   inset: 50% 0 auto auto;
-  width: 64%;
+  width: var(--cover-video-width);
   height: var(--cover-video-height, 100%);
   transform: translateY(-50%);
   object-fit: cover;
@@ -266,6 +269,15 @@
   left: var(--margin-x);
   bottom: var(--s5);
   font-size: var(--fs-caption);
+}
+.reveal section.l-cover > video.cover-animation ~ .credit {
+  left: calc(100% - var(--cover-video-width) + var(--s3));
+  bottom: var(--s3);
+  z-index: 1;
+  padding: 4px 12px;
+  color: #fff;
+  background: rgb(9 22 40 / 78%);
+  border: 0;
 }
 .reveal section.l-cover:has(> .cover-animation) h1 {
   position: relative;
