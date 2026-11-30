@@ -139,6 +139,8 @@
 
 **装饰底图**只用在封面、章节页和结尾页：封面右侧一条浅蓝色块，章节页右下角一个超大浅灰章节号。内容页保持干净。
 
+首页采用横屏视频时，将 `<video class="cover-animation" src="…" poster="…" data-preview-video data-autoplay muted loop playsinline></video>` 直接放在 `l-cover` 内。标题居左，右侧视频保留原始比例，来源写入讲者备注。
+
 **每个章节封面只呈现一个与本章直接相关的画面。** 照片或视频使用 `class="media"` 贴右半屏。需要当场操作时，使用 `chapter-stage` 嵌入 HTML 动画或实验。封面控件直接改变画面，完整参数与其他实验放在章内细节页。画面采用课件主题色，保留数据的语义颜色。图源写进讲者备注。视频使用 `data-autoplay muted loop playsinline` 和 `data-preview-video`。
 
 ```html
