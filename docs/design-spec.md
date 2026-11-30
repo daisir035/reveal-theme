@@ -139,7 +139,18 @@
 
 **装饰底图**只用在封面、章节页和结尾页：封面右侧一条浅蓝色块，章节页右下角一个超大浅灰章节号。内容页保持干净。
 
-**章节页必须带一张图片或一段视频**，用 `class="media"` 贴在右半屏（960 × 1080，`object-fit: cover`），这时右下角的大章节号自动隐藏。章节名只占左边 5 栏。图源写进讲者备注。视频照常加 `data-autoplay muted loop playsinline` 和 `data-preview-video`，点一下全屏播放。
+**每个章节封面只呈现一个与本章直接相关的画面。** 照片或视频使用 `class="media"` 贴右半屏。需要当场操作时，使用 `chapter-stage` 嵌入 HTML 动画或实验。封面控件直接改变画面，完整参数与其他实验放在章内细节页。画面采用课件主题色，保留数据的语义颜色。图源写进讲者备注。视频使用 `data-autoplay muted loop playsinline` 和 `data-preview-video`。
+
+```html
+<section class="l-section" data-num="03">
+  <div class="chapter-stage">
+    <img src="assets/速度曲线.jpg" alt="">
+    <iframe data-src="live/速度规划.html" title="调整速度规划"></iframe>
+  </div>
+  <div class="num">03</div>
+  <h2>沿路径规划速度</h2>
+</section>
+```
 
 ```html
 <section class="l-section" data-num="02">

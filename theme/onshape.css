@@ -151,6 +151,7 @@
 
 /* ---------- 3. 页面骨架：每个 section 都是 12 栏网格 ---------- */
 .reveal section[class*="l-"] {
+  box-sizing: border-box;
   display: grid !important;
   grid-template-columns: repeat(12, var(--col));
   column-gap: var(--gutter);
@@ -196,7 +197,7 @@
 }
 .reveal section.l-section h2 { position: relative; grid-column: 1 / span 8; margin-top: var(--s4); font-size: 96px; }
 .reveal section.l-section h2::after { display: none; }
-/* 章节页必须带一张图片或一段视频：贴右半屏，取代右下角的大章节号 */
+/* 图片与视频贴右半屏，取代右下角的大章节号。 */
 .reveal section.l-section > .media {
   position: absolute; top: 0; right: 0; width: 960px; height: 1080px; object-fit: cover;
 }
@@ -206,6 +207,62 @@
   position: absolute; left: 0; bottom: 80px; width: 720px;
   font-size: 32px; line-height: 1.4; color: var(--c-text-2);
 }
+
+/* 单画面章节页：HTML 实验按比例嵌入，打印使用同一实验的静态画面。 */
+.reveal section.l-section:has(> .chapter-stage),
+.reveal section.l-cover:has(> .cover-animation) {
+  background: linear-gradient(105deg, white 29%, var(--c-primary-tint) 100%);
+}
+.reveal section:has(> .chapter-stage)::before,
+.reveal section.l-cover:has(> .cover-animation)::before { display: none; }
+.reveal section.l-section:has(> .chapter-stage) h2 {
+  grid-column: 1 / span 4;
+  font-size: 80px;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.reveal section[class*="l-"] > :is(.chapter-stage, .cover-animation) { grid-area: auto; }
+.reveal .chapter-stage {
+  position: absolute;
+  inset: 112px 72px 112px 740px;
+  overflow: hidden;
+  border: 2px solid var(--c-info-line);
+  border-radius: 16px;
+  background: var(--c-primary-strong);
+}
+.reveal section.l-live .chapter-stage { top: 124px; bottom: 72px; }
+.reveal section.l-live:has(.chapter-stage) .text { grid-column: 1 / span 4; align-self: center; }
+.reveal .chapter-stage iframe, .reveal .chapter-stage img,
+.reveal .cover-animation {
+  position: absolute;
+  inset: 0;
+  border: 0;
+}
+.reveal .chapter-stage img { width: 100%; height: 100%; object-fit: contain; }
+.reveal .chapter-stage iframe {
+  width: calc(100% / 1.45);
+  height: calc(100% / 1.45);
+  transform: scale(1.45);
+  transform-origin: top left;
+}
+.reveal .cover-animation {
+  width: 960px;
+  height: 540px;
+  transform: scale(2);
+  transform-origin: top left;
+  pointer-events: none;
+}
+.reveal section.l-cover:has(> .cover-animation) h1 {
+  position: relative;
+  z-index: 1;
+  font-size: 100px;
+  grid-column: 1 / span 6;
+  text-wrap: balance;
+}
+.reveal h2 a.activity-link { color: inherit; border: 0; }
+.reveal h2 a.activity-link:is(:hover, :focus-visible) { color: var(--c-primary); }
+.reveal-print .reveal .chapter-stage iframe, html.print-pdf .reveal .chapter-stage iframe { display: none; }
+@media print { .reveal .chapter-stage iframe { display: none; } }
 
 /* 3 标题 + 要点：正文最宽 8 栏 */
 .reveal section.l-content > :not(h2) { grid-column: 1 / span 8; }
