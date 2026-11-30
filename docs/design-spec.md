@@ -209,10 +209,12 @@
 
 ## 9. 使用方法
 
+引用主题时，在 `onshape.css?v=` 后填写当前样式的提交号。更新课件里的主题副本时一并更新该值，浏览器就会请求新版布局。
+
 ```html
 <link rel="stylesheet" href="reveal/reset.css">
 <link rel="stylesheet" href="reveal/reveal.css">
-<link rel="stylesheet" href="theme/onshape.css">
+<link rel="stylesheet" href="theme/onshape.css?v=0ad496b">
 ...
 <script src="reveal/reveal.js"></script>
 <script src="reveal/plugin/highlight.js"></script>
